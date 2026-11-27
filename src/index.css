@@ -1,0 +1,51 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: #eef1f5;
+  color: #1f2328;
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  /* сверху — место под fixed appbar (56px) */
+  padding: 80px 16px 0 16px;
+}
+
+.page {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+  padding: 20px;
+}
+
+:root {
+  --app-bar-h: 56px;
+  --chat-header-h: 48px;
+  --page-bottom-gap: 24px;
+}
+
+/* Чат прилипает к нижней границе appbar: высота подобрана так, что в конце
+   скролла страницы верх чата встаёт ровно под appbar */
+.page__chat {
+  position: sticky;
+  top: var(--app-bar-h);
+  height: calc(100dvh - var(--app-bar-h) - var(--page-bottom-gap));
+}
