@@ -1,4 +1,4 @@
-import { interpolate, useScrollProgress } from '../../scroll/useScrollRange.js';
+import { interpolate, useScrollProgress } from '../../scroll/useScrollRange';
 import styles from './AppBar.module.css';
 
 // Диапазоны скролла (px), в которых проигрываются анимации appbar

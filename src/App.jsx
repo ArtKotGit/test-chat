@@ -3,8 +3,8 @@ import Chat from './components/Chat/Chat.jsx';
 import ProfileCard from './components/ProfileCard/ProfileCard.jsx';
 import ContactActions from './components/ContactActions/ContactActions.jsx';
 import AppBar from './components/AppBar/AppBar.jsx';
-import { ScrollTargetProvider } from './scroll/ScrollTargetContext.jsx';
-import ScrollContainer from './scroll/ScrollContainer.jsx';
+import { ScrollTargetProvider } from './scroll/ScrollTargetContext';
+import ScrollContainer from './scroll/ScrollContainer';
 import styles from './App.module.css';
 
 // Режим скролла для проверки:

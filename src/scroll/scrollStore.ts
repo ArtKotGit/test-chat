@@ -12,24 +12,40 @@
 // - Store совместим с useSyncExternalStore: subscribe(listener) вызывает listener
 //   без аргументов, а актуальное значение берётся через getY().
 
-const stores = new WeakMap();
+/** Скролл-контейнер: окно целиком или DOM-элемент со своим overflow. */
+export type ScrollTarget = Window | HTMLElement;
+
+export type ScrollListener = () => void;
+export type Unsubscribe = () => void;
+
+export interface ScrollStore {
+  /** Текущая позиция скролла (scrollY для window, scrollTop для элемента). */
+  getY(): number;
+  /** Подписка в формате useSyncExternalStore. Ссылка на функцию стабильна. */
+  subscribe(listener: ScrollListener): Unsubscribe;
+}
+
+const stores = new WeakMap<ScrollTarget, ScrollStore>();
 
 // Store-заглушка для случая «контейнер ещё не смонтирован» (target === null).
 // Подписка ничего не делает, позиция всегда 0. Объект один на всё приложение,
 // так что функция subscribe стабильна и useSyncExternalStore не переподписывается.
-const EMPTY_STORE = {
+const EMPTY_STORE: ScrollStore = {
   getY: () => 0,
   subscribe: () => () => {},
 };
 
-function createScrollStore(target) {
-  const isWindow = target === window;
-  const read = () => (isWindow ? window.scrollY : target.scrollTop);
+export function isWindow(target: ScrollTarget): target is Window {
+  return target === window;
+}
+
+function createScrollStore(target: ScrollTarget): ScrollStore {
+  const read = isWindow(target) ? () => window.scrollY : () => target.scrollTop;
 
   let y = read();
-  const listeners = new Set();
+  const listeners = new Set<ScrollListener>();
   let frame = 0;
-  let resizeObserver = null;
+  let resizeObserver: ResizeObserver | null = null;
 
   function update() {
     frame = 0;
@@ -43,20 +59,27 @@ function createScrollStore(target) {
 
   function start() {
     y = read(); // пока подписчиков не было, позиция могла измениться
-    target.addEventListener('scroll', onScroll, { passive: true });
     // Если меняется размер контейнера, может сдвинуться и scrollTop
     // (например, когда контент стал короче), поэтому перечитываем позицию.
-    if (isWindow) {
-      window.addEventListener('resize', onScroll);
-    } else if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(onScroll);
-      resizeObserver.observe(target);
+    if (isWindow(target)) {
+      target.addEventListener('scroll', onScroll, { passive: true });
+      target.addEventListener('resize', onScroll);
+    } else {
+      target.addEventListener('scroll', onScroll, { passive: true });
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(onScroll);
+        resizeObserver.observe(target);
+      }
     }
   }
 
   function stop() {
-    target.removeEventListener('scroll', onScroll);
-    if (isWindow) window.removeEventListener('resize', onScroll);
+    if (isWindow(target)) {
+      target.removeEventListener('scroll', onScroll);
+      target.removeEventListener('resize', onScroll);
+    } else {
+      target.removeEventListener('scroll', onScroll);
+    }
     resizeObserver?.disconnect();
     resizeObserver = null;
     if (frame) cancelAnimationFrame(frame);
@@ -84,7 +107,7 @@ function createScrollStore(target) {
  *   target === null      → заглушка (контейнер ещё не смонтирован)
  *   target === Element   → скролл этого элемента (scrollTop)
  */
-export function getScrollStore(target = window) {
+export function getScrollStore(target: ScrollTarget | null = window): ScrollStore {
   if (target === null || typeof window === 'undefined') return EMPTY_STORE;
   let store = stores.get(target);
   if (!store) {
@@ -99,12 +122,13 @@ export function getScrollStore(target = window) {
  * scrollY/scrollTop верх элемента окажется у верхнего края контейнера.
  * Нужна, чтобы считать диапазоны для useScrollRange и внутри контейнера, и для window.
  */
-export function getOffsetInScroll(element, target = window) {
+export function getOffsetInScroll(element: Element, target: ScrollTarget = window): number {
   const rect = element.getBoundingClientRect();
-  if (target === window) return rect.top + window.scrollY;
+  if (isWindow(target)) return rect.top + window.scrollY;
   return rect.top - target.getBoundingClientRect().top + target.scrollTop;
 }
 
 // Обратная совместимость: старый API на window.
-export const subscribeScroll = (listener) => getScrollStore().subscribe(listener);
-export const getScrollY = () => getScrollStore().getY();
+export const subscribeScroll = (listener: ScrollListener): Unsubscribe =>
+  getScrollStore().subscribe(listener);
+export const getScrollY = (): number => getScrollStore().getY();

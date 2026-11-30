@@ -1,9 +1,12 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { getScrollStore } from './scrollStore.js';
-import { useScrollTarget } from './ScrollTargetContext.jsx';
+import { getScrollStore } from './scrollStore';
+import { useScrollTarget } from './ScrollTargetContext';
 
 // Хуки скролла. Цель скролла определяется контекстом (см. useScrollTarget):
 //   внутри ScrollTargetProvider → его элемент, иначе → window.
+
+/** Прогресс скролла внутри диапазона: число от 0 до 1. */
+export type ScrollProgress = number;
 
 /**
  * Прогресс скролла внутри диапазона [start, end] в пикселях:
@@ -11,13 +14,14 @@ import { useScrollTarget } from './ScrollTargetContext.jsx';
  *   y >= end   → 1
  *   между      → (y - start) / (end - start)
  */
-export function getRangeProgress(y, start, end) {
+export function getRangeProgress(y: number, start: number, end: number): ScrollProgress {
   if (end <= start) return y >= end ? 1 : 0;
   return Math.min(1, Math.max(0, (y - start) / (end - start)));
 }
 
 /** Значение между from и to по прогрессу 0..1: interpolate(p, 0, 100) */
-export const interpolate = (progress, from, to) => from + (to - from) * progress;
+export const interpolate = (progress: ScrollProgress, from: number, to: number): number =>
+  from + (to - from) * progress;
 
 /**
  * Декларативный вариант: возвращает прогресс 0..1 для диапазона.
@@ -28,7 +32,7 @@ export const interpolate = (progress, from, to) => from + (to - from) * progress
  *   const p = useScrollProgress(300, 340);
  *   <Icon style={{ opacity: p }} />
  */
-export function useScrollProgress(start, end) {
+export function useScrollProgress(start: number, end: number): ScrollProgress {
   const store = getScrollStore(useScrollTarget());
   // store.subscribe стабилен для одного элемента. Когда меняется цель
   // (например, контейнер смонтировался), меняется store, и React
@@ -44,12 +48,16 @@ export function useScrollProgress(start, end) {
  * Императивный вариант без ререндеров, для частых или тяжёлых анимаций.
  * onProgress вызывается при каждом изменении прогресса.
  *
- *   const ref = useRef(null);
+ *   const ref = useRef<HTMLDivElement>(null);
  *   useScrollRange(300, 340, (p) => {
- *     ref.current.style.transform = `translateY(${interpolate(p, 20, 0)}px)`;
+ *     ref.current!.style.transform = `translateY(${interpolate(p, 20, 0)}px)`;
  *   });
  */
-export function useScrollRange(start, end, onProgress) {
+export function useScrollRange(
+  start: number,
+  end: number,
+  onProgress: (progress: ScrollProgress) => void,
+): void {
   const store = getScrollStore(useScrollTarget());
   // Колбэк кладём в ref: можно передавать инлайн-функцию,
   // и при этом не переподписываться на каждом рендере.
@@ -57,7 +65,7 @@ export function useScrollRange(start, end, onProgress) {
   callbackRef.current = onProgress;
 
   useEffect(() => {
-    let last = null;
+    let last: ScrollProgress | null = null;
     const run = () => {
       const p = getRangeProgress(store.getY(), start, end);
       if (p !== last) {
@@ -84,16 +92,20 @@ const SNAP_IDLE_DELAY = 120;
  *
  *   useScrollSnap(430, 494);
  */
-export function useScrollSnap(start, end) {
+export function useScrollSnap(start: number, end: number): void {
   const target = useScrollTarget();
   const store = getScrollStore(target);
 
   useEffect(() => {
     if (!target || end <= start) return;
+    // Window и HTMLElement оба EventTarget: для touch-событий этого достаточно,
+    // а вызов перегруженного addEventListener на объединении TS не разрешает.
+    const events: EventTarget = target;
 
     let lastY = store.getY();
-    let direction = 0; // 1 — вниз, -1 — вверх, 0 — ещё не двигались
+    let direction: -1 | 0 | 1 = 0; // 1 — вниз, -1 — вверх, 0 — ещё не двигались
     let timer = 0;
+    let touching = false;
 
     const snap = () => {
       timer = 0;
@@ -107,21 +119,20 @@ export function useScrollSnap(start, end) {
     };
 
     const schedule = () => {
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       // Пока палец на экране, не доскролливаем: ждём touchend
-      timer = touching ? 0 : setTimeout(snap, SNAP_IDLE_DELAY);
+      timer = touching ? 0 : window.setTimeout(snap, SNAP_IDLE_DELAY);
     };
 
-    let touching = false;
     const onTouchStart = () => {
       touching = true;
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       timer = 0;
     };
     // После отпускания может идти инерционный скролл: его события
     // перезапускают таймер, так что доскролл начнётся, когда инерция затихнет
-    const onTouchEnd = (e) => {
-      if (e.touches.length > 0) return; // на экране остался другой палец
+    const onTouchEnd = (e: Event) => {
+      if ((e as TouchEvent).touches.length > 0) return; // на экране остался другой палец
       touching = false;
       schedule();
     };
@@ -133,17 +144,17 @@ export function useScrollSnap(start, end) {
       schedule();
     });
 
-    const opts = { passive: true };
-    target.addEventListener('touchstart', onTouchStart, opts);
-    target.addEventListener('touchend', onTouchEnd, opts);
-    target.addEventListener('touchcancel', onTouchEnd, opts);
+    const opts: AddEventListenerOptions = { passive: true };
+    events.addEventListener('touchstart', onTouchStart, opts);
+    events.addEventListener('touchend', onTouchEnd, opts);
+    events.addEventListener('touchcancel', onTouchEnd, opts);
 
     return () => {
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       unsubscribe();
-      target.removeEventListener('touchstart', onTouchStart, opts);
-      target.removeEventListener('touchend', onTouchEnd, opts);
-      target.removeEventListener('touchcancel', onTouchEnd, opts);
+      events.removeEventListener('touchstart', onTouchStart, opts);
+      events.removeEventListener('touchend', onTouchEnd, opts);
+      events.removeEventListener('touchcancel', onTouchEnd, opts);
     };
   }, [target, store, start, end]);
 }

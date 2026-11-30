@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { interpolate, useScrollRange, useScrollSnap } from '../../scroll/useScrollRange.js';
-import { getOffsetInScroll } from '../../scroll/scrollStore.js';
-import { useScrollTarget } from '../../scroll/ScrollTargetContext.jsx';
+import { interpolate, useScrollRange, useScrollSnap } from '../../scroll/useScrollRange';
+import { getOffsetInScroll } from '../../scroll/scrollStore';
+import { useScrollTarget } from '../../scroll/ScrollTargetContext';
 import ChatSummary from './ChatSummary.jsx';
 import Message from './Message.jsx';
 import styles from './Chat.module.css';
