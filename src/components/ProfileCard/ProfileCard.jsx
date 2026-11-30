@@ -1,4 +1,4 @@
-import './ProfileCard.css';
+import styles from './ProfileCard.module.css';
 
 export default function ProfileCard({ name, phone, avatarUrl }) {
   const initials = name
@@ -9,18 +9,18 @@ export default function ProfileCard({ name, phone, avatarUrl }) {
     .toUpperCase();
 
   return (
-    <section className="card profile-card">
+    <section className={styles.root}>
       {avatarUrl ? (
-        <img className="profile-card__avatar" src={avatarUrl} alt={name} />
+        <img className={styles.avatar} src={avatarUrl} alt={name} />
       ) : (
-        <div className="profile-card__avatar profile-card__avatar--placeholder" aria-hidden="true">
+        <div className={styles.avatarPlaceholder} aria-hidden="true">
           {initials}
         </div>
       )}
-      <div className="profile-card__info">
-        <div className="profile-card__label">Мой профиль</div>
-        <div className="profile-card__name">{name}</div>
-        <a className="profile-card__phone" href={`tel:${phone.replace(/[^\d+]/g, '')}`}>
+      <div className={styles.info}>
+        <div className={styles.label}>Мой профиль</div>
+        <div className={styles.name}>{name}</div>
+        <a className={styles.phone} href={`tel:${phone.replace(/[^\d+]/g, '')}`}>
           {phone}
         </a>
       </div>

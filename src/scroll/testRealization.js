@@ -11,8 +11,8 @@ import React, {
 const ScrollCallbackContext = createContext(undefined)
 
 export const ScrollCallbackProvider = ({
-                                           children,
-                                       }) => {
+    children,
+}) => {
     const [scrollElementRef, setScrollElementRef] =
         useState(null)
     const subscribersRef = useRef(new Set())
@@ -28,7 +28,7 @@ export const ScrollCallbackProvider = ({
             subscribersRef.current.forEach((callback) => callback(top))
         }
 
-        scrollElementRef.addEventListener('scroll', handleScroll, {passive: true})
+        scrollElementRef.addEventListener('scroll', handleScroll, { passive: true })
 
         return () => scrollElementRef.removeEventListener('scroll', handleScroll)
     }, [scrollElementRef])

@@ -1,11 +1,15 @@
-.contact-actions__head {
+.root {
+  composes: card from '../../styles/card.module.css';
+}
+
+.head {
   display: flex;
   align-items: center;
   gap: 12px;
   margin-bottom: 14px;
 }
 
-.contact-actions__avatar {
+.avatar {
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -18,23 +22,23 @@
   flex-shrink: 0;
 }
 
-.contact-actions__name {
+.name {
   font-weight: 600;
   font-size: 16px;
 }
 
-.contact-actions__status {
+.status {
   font-size: 13px;
   color: #6b7280;
 }
 
-.contact-actions__buttons {
+.buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.contact-actions__btn {
+.btn {
   flex: 1 1 160px;
   display: inline-flex;
   align-items: center;
@@ -51,26 +55,28 @@
   transition: background 0.15s, border-color 0.15s;
 }
 
-.contact-actions__btn:hover {
+.btn:hover {
   background: #eef0f3;
 }
 
-.contact-actions__btn--primary {
+.btnPrimary {
+  composes: btn;
   background: #f5f6ff;
   border-color: #dfe3ff;
   color: #3b3f9e;
 }
 
-.contact-actions__btn--primary:hover {
+.btnPrimary:hover {
   background: #e9ebff;
 }
 
-.contact-actions__btn--danger {
+.btnDanger {
+  composes: btn;
   background: #fff5f5;
   border-color: #ffd9d9;
   color: #c53030;
 }
 
-.contact-actions__btn--danger:hover {
+.btnDanger:hover {
   background: #ffe9e9;
 }

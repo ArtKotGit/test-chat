@@ -1,0 +1,8 @@
+/* Общая «карточка». Подключается в модули компонентов через
+   composes: card from '../../styles/card.module.css'; */
+.card {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+  padding: 20px;
+}

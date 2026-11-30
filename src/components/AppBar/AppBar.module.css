@@ -1,4 +1,4 @@
-.app-bar {
+.root {
   position: fixed;
   top: 0;
   left: 0;
@@ -9,7 +9,7 @@
   backdrop-filter: blur(8px);
 }
 
-.app-bar__inner {
+.inner {
   max-width: 640px;
   height: 100%;
   margin: 0 auto;
@@ -20,7 +20,7 @@
   gap: 12px;
 }
 
-.app-bar__title {
+.title {
   font-weight: 600;
   font-size: 16px;
   white-space: nowrap;
@@ -28,7 +28,7 @@
   text-overflow: ellipsis;
 }
 
-.app-bar__phone {
+.phone {
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -40,6 +40,6 @@
   text-decoration: none;
 }
 
-.app-bar__phone:hover {
+.phone:hover {
   background: #e9ebff;
 }

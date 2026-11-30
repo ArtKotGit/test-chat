@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import styles from './ChatSummary.module.css';
 
 // Сколько пикселей блока остаётся видимым, когда он прилипает к верху области скролла
 const VISIBLE_PX = 40;
@@ -26,22 +27,22 @@ export default function ChatSummary({ title = 'Краткое содержани
   return (
     <div
       ref={ref}
-      className={`chat-summary ${open ? 'chat-summary--open' : ''}`}
+      className={open ? `${styles.root} ${styles.open}` : styles.root}
       style={{ top }}
     >
       <button
         type="button"
-        className="chat-summary__toggle"
+        className={styles.toggle}
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
       >
-        <span className="chat-summary__icon" aria-hidden>✦</span>
-        <span className="chat-summary__title">{title}</span>
-        <span className="chat-summary__chevron" aria-hidden>▾</span>
+        <span aria-hidden>✦</span>
+        <span className={styles.title}>{title}</span>
+        <span className={styles.chevron} aria-hidden>▾</span>
       </button>
 
       {open && (
-        <ul className="chat-summary__list">
+        <ul className={styles.list}>
           {points.map((p, i) => (
             <li key={i}>{p}</li>
           ))}

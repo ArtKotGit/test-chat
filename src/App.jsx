@@ -3,6 +3,14 @@ import Chat from './components/Chat/Chat.jsx';
 import ProfileCard from './components/ProfileCard/ProfileCard.jsx';
 import ContactActions from './components/ContactActions/ContactActions.jsx';
 import AppBar from './components/AppBar/AppBar.jsx';
+import { ScrollTargetProvider } from './scroll/ScrollTargetContext.jsx';
+import ScrollContainer from './scroll/ScrollContainer.jsx';
+import styles from './App.module.css';
+
+// Режим скролла для проверки:
+//   по умолчанию        → скроллится элемент-обёртка (ScrollContainer)
+//   ?scroll=window      → скроллится window, как раньше
+const SCROLL_IN_WINDOW = new URLSearchParams(window.location.search).get('scroll') === 'window';
 
 const ME = 'me';
 
@@ -46,17 +54,17 @@ export default function App() {
     setMessages((prev) => [...prev, { id: Date.now(), authorId: ME, author: 'Я', text, time }]);
   };
 
-  return (
-    <div className="app">
+  const page = (
+    <>
       <AppBar title="Анна" phone="+7 (999) 123-45-67" />
-      <main className="page">
+      <main className={styles.page}>
         <ProfileCard name="Иван Петров" phone="+7 (999) 123-45-67" />
         <ContactActions name="Анна" status="был(а) недавно" />
         <div style={{
           height: 300,
           backgroundColor: 'green'
         }}>place</div>
-        <div className="page__chat">
+        <div className={styles.chatSlot}>
           <Chat
             title="Анна"
             currentUserId={ME}
@@ -66,6 +74,21 @@ export default function App() {
           />
         </div>
       </main>
-    </div>
+    </>
+  );
+
+  if (SCROLL_IN_WINDOW) {
+    return <div className={styles.app}>{page}</div>;
+  }
+
+  // Все хуки скролла внутри провайдера (AppBar, Chat) подписываются
+  // на ScrollContainer, а не на window. AppBar остаётся position: fixed —
+  // контейнер на весь экран, так что визуально ничего не меняется.
+  return (
+    <ScrollTargetProvider>
+      <ScrollContainer>
+        <div className={styles.app}>{page}</div>
+      </ScrollContainer>
+    </ScrollTargetProvider>
   );
 }

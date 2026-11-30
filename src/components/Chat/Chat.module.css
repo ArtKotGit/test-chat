@@ -1,0 +1,81 @@
+.root {
+  /* --chat-expand: 0..1 — прогресс расширения по скроллу (ставится из Chat.jsx)
+     --vw: ширина вьюпорта без скроллбара (тоже из Chat.jsx) */
+  --chat-expand: 0;
+  /* ширина auto + отрицательные поля: при expand=1 блок вылезает из контейнера
+     ровно до краёв вьюпорта (контейнер отцентрован, поэтому поля симметричны) */
+  margin-inline: calc((50% - var(--vw, 100%) / 2) * var(--chat-expand));
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: calc(16px * (1 - var(--chat-expand)));
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+}
+
+.header {
+  /* фиксированная высота — на неё завязан sticky-отступ слота чата в App */
+  height: var(--chat-header-h);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  font-weight: 600;
+  font-size: 16px;
+  border-bottom: 1px solid #e6e8eb;
+  will-change: opacity;
+}
+
+/* ---------- Messages ---------- */
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  clip-path: inset(17px 13px 0 13px round 13px 13px 0 0);
+  scrollbar-width: none;
+}
+
+.messages::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- Composer ---------- */
+.composer {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid #e6e8eb;
+}
+
+.input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 20px;
+  font: inherit;
+  outline: none;
+}
+
+.input:focus {
+  border-color: #4f5bd5;
+}
+
+.send {
+  padding: 0 18px;
+  border: 0;
+  border-radius: 20px;
+  background: #4f5bd5;
+  color: #fff;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

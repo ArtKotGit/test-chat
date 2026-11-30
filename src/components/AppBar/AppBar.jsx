@@ -1,5 +1,5 @@
 import { interpolate, useScrollProgress } from '../../scroll/useScrollRange.js';
-import './AppBar.css';
+import styles from './AppBar.module.css';
 
 // Диапазоны скролла (px), в которых проигрываются анимации appbar
 const RANGES = {
@@ -15,12 +15,12 @@ export default function AppBar({ title, phone }) {
 
   return (
     <header
-      className="app-bar"
+      className={styles.root}
       style={{ boxShadow: `0 2px 12px rgba(15, 23, 42, ${interpolate(shadow, 0, 0.08)})` }}
     >
-      <div className="app-bar__inner">
+      <div className={styles.inner}>
         <div
-          className="app-bar__title"
+          className={styles.title}
           style={{
             opacity: titleP,
             transform: `translateY(${interpolate(titleP, 8, 0)}px)`,
@@ -30,7 +30,7 @@ export default function AppBar({ title, phone }) {
         </div>
 
         <a
-          className="app-bar__phone"
+          className={styles.phone}
           href={`tel:${phone.replace(/[^\d+]/g, '')}`}
           aria-label={`Позвонить: ${title}`}
           style={{

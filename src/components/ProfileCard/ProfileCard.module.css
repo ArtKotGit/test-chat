@@ -1,10 +1,11 @@
-.profile-card {
+.root {
+  composes: card from '../../styles/card.module.css';
   display: flex;
   align-items: center;
   gap: 16px;
 }
 
-.profile-card__avatar {
+.avatar {
   width: 64px;
   height: 64px;
   border-radius: 50%;
@@ -12,7 +13,8 @@
   flex-shrink: 0;
 }
 
-.profile-card__avatar--placeholder {
+.avatarPlaceholder {
+  composes: avatar;
   display: grid;
   place-items: center;
   background: linear-gradient(135deg, #6c72e8, #3b3f9e);
@@ -21,29 +23,29 @@
   font-size: 22px;
 }
 
-.profile-card__info {
+.info {
   min-width: 0;
 }
 
-.profile-card__label {
+.label {
   font-size: 12px;
   color: #6b7280;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
-.profile-card__name {
+.name {
   font-size: 18px;
   font-weight: 600;
   margin: 2px 0;
 }
 
-.profile-card__phone {
+.phone {
   font-size: 14px;
   color: #3b3f9e;
   text-decoration: none;
 }
 
-.profile-card__phone:hover {
+.phone:hover {
   text-decoration: underline;
 }

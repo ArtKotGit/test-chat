@@ -1,0 +1,23 @@
+.app {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  /* сверху — место под fixed appbar (56px) */
+  padding: 80px 16px 0 16px;
+}
+
+.page {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Чат прилипает к нижней границе appbar: высота подобрана так, что в конце
+   скролла страницы верх чата встаёт ровно под appbar */
+.chatSlot {
+  position: sticky;
+  top: var(--app-bar-h);
+  height: calc(100dvh - var(--app-bar-h) - var(--page-bottom-gap));
+}
