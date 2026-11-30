@@ -4,6 +4,7 @@ import styles from './ChatSummary.module.css';
 // Сколько пикселей блока остаётся видимым, когда он прилипает к верху области скролла
 const VISIBLE_PX = 40;
 
+/** @param {{ title?: string, points?: string[] }} props */
 export default function ChatSummary({ title = 'Краткое содержание', points = [] }) {
   const [open, setOpen] = useState(true);
   const [top, setTop] = useState(0);

@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { FormEvent, RefObject } from 'react';
 import { interpolate, useScrollRange, useScrollSnap } from '../../scroll/useScrollRange';
-import { getOffsetInScroll } from '../../scroll/scrollStore';
+import { getOffsetInScroll, isWindow } from '../../scroll/scrollStore';
+import type { ScrollTarget } from '../../scroll/scrollStore';
 import { useScrollTarget } from '../../scroll/ScrollTargetContext';
 import ChatSummary from './ChatSummary.jsx';
 import Message from './Message.jsx';
@@ -14,16 +16,43 @@ const HEADER_FADE_DISTANCE = 60;
 const EXPAND_START = 430;
 const EXPAND_END = 494;
 
+export interface ChatMessage {
+  id: string | number;
+  authorId: string;
+  author: string;
+  text: string;
+  time: string;
+}
+
+export interface ChatSummaryData {
+  title?: string;
+  points?: string[];
+}
+
+export interface ChatProps {
+  title: string;
+  currentUserId: string;
+  messages: ChatMessage[];
+  summary?: ChatSummaryData;
+  onSend?: (text: string) => void;
+}
+
+/** Диапазон скролла [start, end] */
+type ScrollRange = readonly [start: number, end: number];
+
 /**
  * Пишет в элемент --vw — ширину скролл-контейнера без вертикального скроллбара
  * (100vw его включает и дал бы горизонтальный скролл).
  * Для window это ширина <html>, для элемента-обёртки — его clientWidth.
  */
-function useViewportWidthVar(ref, target) {
+function useViewportWidthVar(
+  ref: RefObject<HTMLElement | null>,
+  target: ScrollTarget | null,
+): void {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !target) return;
-    const box = target === window ? document.documentElement : target;
+    const box: HTMLElement = isWindow(target) ? document.documentElement : target;
     const update = () => el.style.setProperty('--vw', `${box.clientWidth}px`);
     update();
     const observer = new ResizeObserver(update);
@@ -37,9 +66,12 @@ function useViewportWidthVar(ref, target) {
  * Зависит от положения заголовка в скролл-контейнере, поэтому пересчитывается
  * при ресайзе и при изменении высоты контента над чатом.
  */
-function useHeaderFadeRange(headerRef, target) {
+function useHeaderFadeRange(
+  headerRef: RefObject<HTMLElement | null>,
+  target: ScrollTarget | null,
+): ScrollRange {
   // До первого замера — диапазон «в бесконечности», чтобы заголовок оставался видимым
-  const [range, setRange] = useState([Infinity, Infinity]);
+  const [range, setRange] = useState<ScrollRange>([Infinity, Infinity]);
 
   useLayoutEffect(() => {
     const header = headerRef.current;
@@ -56,7 +88,7 @@ function useHeaderFadeRange(headerRef, target) {
     const observer = new ResizeObserver(measure);
     // Высота контента: у window растёт body, у обёртки — её дети
     // (размер самой обёртки фиксирован и от контента не зависит)
-    if (target === window) observer.observe(document.body);
+    if (isWindow(target)) observer.observe(document.body);
     else for (const child of target.children) observer.observe(child);
     window.addEventListener('resize', measure);
     return () => {
@@ -68,23 +100,23 @@ function useHeaderFadeRange(headerRef, target) {
   return range;
 }
 
-export default function Chat({ title, currentUserId, messages, summary, onSend }) {
+export default function Chat({ title, currentUserId, messages, summary, onSend }: ChatProps) {
   const [draft, setDraft] = useState('');
-  const listRef = useRef(null);
-  const headerRef = useRef(null);
-  const chatRef = useRef(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const chatRef = useRef<HTMLElement>(null);
 
   const scrollTarget = useScrollTarget();
   const [fadeStart, fadeEnd] = useHeaderFadeRange(headerRef, scrollTarget);
   useScrollRange(fadeStart, fadeEnd, (p) => {
-    if (headerRef.current) headerRef.current.style.opacity = interpolate(p, 1, 0);
+    if (headerRef.current) headerRef.current.style.opacity = String(interpolate(p, 1, 0));
   });
 
   // Расширение на всю ширину: прогресс уходит в CSS (--chat-expand),
   // сами размеры считаются в Chat.module.css и корректно переживают ресайз
   useViewportWidthVar(chatRef, scrollTarget);
   useScrollRange(EXPAND_START, EXPAND_END, (p) => {
-    chatRef.current?.style.setProperty('--chat-expand', p);
+    chatRef.current?.style.setProperty('--chat-expand', String(p));
   });
   // Не даём чату застрять в полу-расширенном состоянии:
   // вниз — докручиваем до EXPAND_END, вверх — до EXPAND_START
@@ -95,7 +127,7 @@ export default function Chat({ title, currentUserId, messages, summary, onSend }
     if (list) list.scrollTop = list.scrollHeight;
   }, [messages]);
 
-  const submit = (e) => {
+  const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const text = draft.trim();
     if (!text) return;

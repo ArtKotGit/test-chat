@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import Chat from './components/Chat/Chat.jsx';
+import Chat from './components/Chat/Chat';
 import ProfileCard from './components/ProfileCard/ProfileCard.jsx';
 import ContactActions from './components/ContactActions/ContactActions.jsx';
 import AppBar from './components/AppBar/AppBar.jsx';
