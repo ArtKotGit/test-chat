@@ -80,6 +80,8 @@ export function useScrollRange(
 
 // Сколько миллисекунд позиция не должна меняться, чтобы считать скролл законченным
 const SNAP_IDLE_DELAY = 120;
+// На сколько пикселей должен сдвинуться палец, чтобы касание считалось свайпом, а не тапом
+const TOUCH_SLOP = 10;
 
 /**
  * Доскролл: если пользователь остановился внутри диапазона (start, end),
@@ -115,6 +117,13 @@ export function useScrollSnap(start: number, end: number): void {
     let originY: number | null = null; // откуда начался текущий жест; null — скролла нет
     let timer = 0;
     let touching = false;
+    // Касание становится новым жестом, только когда палец реально сдвинулся.
+    // Тап поверх инерции (в iOS он её останавливает, и позиция может чуть
+    // откатиться назад) не должен переписывать originY, иначе направление
+    // считается от точки тапа и доскролл уходит в обратную сторону.
+    let touchStartClientY = 0;
+    let touchStartScrollY = 0;
+    let touchIsSwipe = false;
 
     const snap = () => {
       timer = 0;
@@ -136,12 +145,22 @@ export function useScrollSnap(start: number, end: number): void {
       timer = touching ? 0 : window.setTimeout(snap, SNAP_IDLE_DELAY);
     };
 
-    const onTouchStart = () => {
+    const onTouchStart = (e: Event) => {
       touching = true;
       window.clearTimeout(timer);
       timer = 0;
-      // Новый жест (в том числе поверх ещё идущей инерции) отсчитываем от текущей позиции
-      originY = store.getY();
+      touchStartClientY = (e as TouchEvent).touches[0]?.clientY ?? 0;
+      touchStartScrollY = store.getY();
+      touchIsSwipe = false;
+    };
+    const onTouchMove = (e: Event) => {
+      if (touchIsSwipe) return;
+      const clientY = (e as TouchEvent).touches[0]?.clientY ?? touchStartClientY;
+      if (Math.abs(clientY - touchStartClientY) < TOUCH_SLOP) return;
+      touchIsSwipe = true;
+      // Новый свайп (в том числе поверх ещё идущей инерции) отсчитываем
+      // от позиции в момент касания
+      originY = touchStartScrollY;
     };
     // После отпускания может идти инерционный скролл: его события
     // перезапускают таймер, так что доскролл начнётся, когда инерция затихнет
@@ -159,6 +178,7 @@ export function useScrollSnap(start: number, end: number): void {
 
     const opts: AddEventListenerOptions = { passive: true };
     events.addEventListener('touchstart', onTouchStart, opts);
+    events.addEventListener('touchmove', onTouchMove, opts);
     events.addEventListener('touchend', onTouchEnd, opts);
     events.addEventListener('touchcancel', onTouchEnd, opts);
 
@@ -166,6 +186,7 @@ export function useScrollSnap(start: number, end: number): void {
       window.clearTimeout(timer);
       unsubscribe();
       events.removeEventListener('touchstart', onTouchStart, opts);
+      events.removeEventListener('touchmove', onTouchMove, opts);
       events.removeEventListener('touchend', onTouchEnd, opts);
       events.removeEventListener('touchcancel', onTouchEnd, opts);
     };
