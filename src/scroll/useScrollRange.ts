@@ -102,14 +102,26 @@ export function useScrollSnap(start: number, end: number): void {
     // а вызов перегруженного addEventListener на объединении TS не разрешает.
     const events: EventTarget = target;
 
-    let lastY = store.getY();
-    let direction: -1 | 0 | 1 = 0; // 1 — вниз, -1 — вверх, 0 — ещё не двигались
+    /* если скроллится window */
+//html, body { overscroll-behavior: none; }
+
+/* если скроллится обёртка (ScrollContainer) */
+//.scrollContainer { overscroll-behavior: none; }
+    // Направление считаем по разнице «позиция в покое до жеста → позиция после
+    // остановки», а не по соседним кадрам. Иначе отскок от края в iOS Safari
+    // (rubber-band: позиция уходит за край и возвращается) переворачивает
+    // направление: последний шаг отскока идёт в обратную сторону.
+    let restY = store.getY(); // позиция, на которой скролл последний раз остановился
+    let originY: number | null = null; // откуда начался текущий жест; null — скролла нет
     let timer = 0;
     let touching = false;
 
     const snap = () => {
       timer = 0;
       const y = store.getY();
+      const direction = originY === null ? 0 : Math.sign(y - originY);
+      originY = null;
+      restY = y;
       if (y <= start || y >= end || direction === 0) return;
       const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       target.scrollTo({
@@ -128,6 +140,8 @@ export function useScrollSnap(start: number, end: number): void {
       touching = true;
       window.clearTimeout(timer);
       timer = 0;
+      // Новый жест (в том числе поверх ещё идущей инерции) отсчитываем от текущей позиции
+      originY = store.getY();
     };
     // После отпускания может идти инерционный скролл: его события
     // перезапускают таймер, так что доскролл начнётся, когда инерция затихнет
@@ -138,9 +152,8 @@ export function useScrollSnap(start: number, end: number): void {
     };
 
     const unsubscribe = store.subscribe(() => {
-      const y = store.getY();
-      if (y !== lastY) direction = y > lastY ? 1 : -1;
-      lastY = y;
+      // Первое событие после покоя (колесо, клавиатура, scrollTo) — начало жеста
+      if (originY === null) originY = restY;
       schedule();
     });
 
