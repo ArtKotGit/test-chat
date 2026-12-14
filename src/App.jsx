@@ -67,6 +67,7 @@ export default function App() {
         <div className={styles.chatSlot}>
           <Chat
             title="Анна"
+            subtitle="был(а) недавно"
             currentUserId={ME}
             messages={messages}
             summary={summary}

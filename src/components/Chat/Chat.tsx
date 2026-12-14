@@ -11,10 +11,10 @@ import styles from './Chat.module.css';
 // Высота фиксированного AppBar — заголовок должен исчезнуть, когда доедет до него
 const APP_BAR_HEIGHT = 56;
 // За сколько пикселей скролла заголовок плавно исчезает (opacity 1 → 0)
-const HEADER_FADE_DISTANCE = 60;
+const HEADER_FADE_DISTANCE = 20;
 // Диапазон скролла, в котором чат расширяется до ширины всей страницы
-const EXPAND_START = 430;
-const EXPAND_END = 494;
+const EXPAND_START = 390;
+const EXPAND_END = 444;
 
 export interface ChatMessage {
   id: string | number;
@@ -31,6 +31,8 @@ export interface ChatSummaryData {
 
 export interface ChatProps {
   title: string;
+  /** Подзаголовок под шапкой чата */
+  subtitle?: string;
   currentUserId: string;
   messages: ChatMessage[];
   summary?: ChatSummaryData;
@@ -100,7 +102,7 @@ function useHeaderFadeRange(
   return range;
 }
 
-export default function Chat({ title, currentUserId, messages, summary, onSend }: ChatProps) {
+export default function Chat({ title, subtitle, currentUserId, messages, summary, onSend }: ChatProps) {
   const [draft, setDraft] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -110,6 +112,8 @@ export default function Chat({ title, currentUserId, messages, summary, onSend }
   const [fadeStart, fadeEnd] = useHeaderFadeRange(headerRef, scrollTarget);
   useScrollRange(fadeStart, fadeEnd, (p) => {
     if (headerRef.current) headerRef.current.style.opacity = String(interpolate(p, 1, 0));
+    // Тот же прогресс сдвигает подзаголовок вверх на место заголовка (см. .subheader)
+    chatRef.current?.style.setProperty('--header-collapse', String(p));
   });
 
   // Расширение на всю ширину: прогресс уходит в CSS (--chat-expand),
@@ -138,6 +142,7 @@ export default function Chat({ title, currentUserId, messages, summary, onSend }
   return (
     <section className={styles.root} ref={chatRef}>
       <header className={styles.header} ref={headerRef}>{title}</header>
+      {subtitle && <div className={styles.subheader}>{subtitle}</div>}
 
       <div className={styles.messages} ref={listRef}>
         {summary && <ChatSummary title={summary.title} points={summary.points} />}
@@ -154,19 +159,6 @@ export default function Chat({ title, currentUserId, messages, summary, onSend }
           );
         })}
       </div>
-
-      <form className={styles.composer} onSubmit={submit}>
-        <input
-          className={styles.input}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="Напишите сообщение…"
-          aria-label="Сообщение"
-        />
-        <button className={styles.send} type="submit" disabled={!draft.trim()}>
-          Отправить
-        </button>
-      </form>
     </section>
   );
 }

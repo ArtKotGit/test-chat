@@ -2,6 +2,9 @@
   /* --chat-expand: 0..1 — прогресс расширения по скроллу (ставится из Chat.jsx)
      --vw: ширина вьюпорта без скроллбара (тоже из Chat.jsx) */
   --chat-expand: 0;
+  /* --header-collapse: 0..1 — прогресс исчезновения заголовка (из Chat.tsx) */
+  --header-collapse: 0;
+  position: relative;
   /* ширина auto + отрицательные поля: при expand=1 блок вылезает из контейнера
      ровно до краёв вьюпорта (контейнер отцентрован, поэтому поля симметричны) */
   margin-inline: calc((50% - var(--vw, 100%) / 2) * var(--chat-expand));
@@ -16,8 +19,15 @@
 
 .header {
   /* фиксированная высота — на неё завязан sticky-отступ слота чата в App */
+  /* вынесен из потока: подзаголовок под ним уезжает вверх на его место */
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  box-sizing: border-box;
   height: var(--chat-header-h);
-  flex-shrink: 0;
+  background: #fff;
   display: flex;
   align-items: center;
   padding: 0 20px;
@@ -25,6 +35,16 @@
   font-size: 16px;
   border-bottom: 1px solid #e6e8eb;
   will-change: opacity;
+}
+
+.subheader {
+  flex-shrink: 0;
+  /* место под абсолютный заголовок; схлопывается по мере его исчезновения */
+  margin-top: calc(var(--chat-header-h) * (1 - var(--header-collapse)));
+  padding: 8px 20px;
+  font-size: 13px;
+  color: #667085;
+  border-bottom: 1px solid #e6e8eb;
 }
 
 /* ---------- Messages ---------- */
